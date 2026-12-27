@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" href="data:," />
+  <title>MOONK 2.0</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #7ec0ee;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; color: #fff;
+      touch-action: none; overscroll-behavior: none; position: fixed; inset: 0;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    #start-screen {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(160deg, #64b2e8 0%, #3b77a8 100%); z-index: 30; padding: 16px;
+      touch-action: manipulation;
+    }
+    .card {
+      background: #1d2533; border: 3px solid #35445e; border-radius: 18px; padding: 26px 26px;
+      width: min(370px, 100%); box-shadow: 0 18px 40px rgba(0,0,0,0.35); text-align: center;
+    }
+    h1 { font-size: 36px; letter-spacing: 2px; color: #ffdd66; margin-bottom: 6px; }
+    .sub { font-size: 14px; color: #b8c7dc; margin-bottom: 20px; }
+    .row { display: flex; gap: 10px; }
+    .btn {
+      flex: 1; padding: 15px 16px; border-radius: 14px; border: none; font-size: 17px;
+      font-weight: 800; cursor: pointer; touch-action: manipulation;
+    }
+    .btn:active { transform: scale(0.96); }
+    #btn-play { background: #e03c31; color: #fff; }
+    #btn-vr { background: #2f7de1; color: #fff; display: none; }
+    .hint { font-size: 12px; color: #a7b8d0; margin-top: 18px; line-height: 1.5; text-align: left; }
+
+    /* Top-left HUD */
+    #hud {
+      position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left));
+      z-index: 15; display: none; background: rgba(20, 26, 36, 0.78); padding: 8px 12px;
+      border-radius: 10px; font-size: 11px; line-height: 1.35; max-width: 43vw; pointer-events: none;
+    }
+
+    /* Top-right quick buttons (Role + Spawn + Lobby) */
+    #top-bar {
+      position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+      z-index: 20; display: none; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 64vw;
+    }
+    .top-btn {
+      padding: 6px 9px; border-radius: 9px; border: 2px solid rgba(255,255,255,0.28);
+      background: rgba(20,26,36,0.84); color: #fff; font-size: 11px; font-weight: 800;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .top-btn.active { border-color: #ffdd66; background: #9e1f24; color: #fff; }
+    .top-btn.spawn { background: #2e8b47; border-color: #7ee397; }
+    .top-btn.lobby { background: #2f7de1; border-color: #8cc0ff; }
+
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+      border: 2px solid rgba(255,255,255,0.85); border-radius: 50%; z-index: 12; display: none; pointer-events: none;
+    }
+    #banner {
+      position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 22; display: none;
+      background: rgba(20, 26, 36, 0.9); border: 2px solid #ffdd66; padding: 10px 20px;
+      border-radius: 12px; font-size: 16px; font-weight: 800; text-align: center; pointer-events: none;
+      max-width: 86vw;
+    }
+    #desktop-hint {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 14; display: none;
+      background: rgba(20,26,36,0.75); padding: 6px 12px; border-radius: 8px; font-size: 11px;
+      color: #d6e0f0; pointer-events: none; white-space: nowrap;
+    }
+
+    /* Mobile Touch Controls */
+    #touch-ui { position: fixed; inset: 0; z-index: 16; display: none; pointer-events: none; }
+    #look-zone {
+      position: absolute; top: 48px; right: 0; bottom: 0; left: 0;
+      pointer-events: auto; touch-action: none;
+    }
+    #joy-zone {
+      position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left));
+      width: 126px; height: 126px; border-radius: 50%;
+      background: rgba(20, 28, 40, 0.42); border: 2px solid rgba(255,255,255,0.4);
+      pointer-events: auto; touch-action: none;
+    }
+    #joy-knob {
+      position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.78); pointer-events: none;
+    }
+    #touch-btns {
+      position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right));
+      display: grid; grid-template-columns: repeat(2, 78px); gap: 8px;
+      pointer-events: auto; touch-action: none;
+    }
+    .tbtn {
+      height: 50px; border-radius: 13px; border: 2px solid rgba(255,255,255,0.35);
+      background: rgba(24, 32, 46, 0.8); color: #fff; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      touch-action: none; line-height: 1.15;
+    }
+    .tbtn.rip { background: rgba(185, 34, 34, 0.88); border-color: #ff9c94; }
+    .tbtn.grab { background: rgba(212, 122, 26, 0.88); border-color: #ffd08a; }
+    .tbtn.jump { background: rgba(47, 125, 225, 0.85); border-color: #96c4ff; grid-column: span 2; }
+    .tbtn.held { transform: scale(0.94); filter: brightness(1.25); border-color: #ffdd66; }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      #joy-zone { width: 106px; height: 106px; bottom: 10px; left: 12px; }
+      #joy-knob { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
+      #touch-btns { grid-template-columns: repeat(3, 72px); gap: 6px; bottom: 10px; right: 12px; }
+      .tbtn { height: 44px; font-size: 11px; }
+      .tbtn.jump { grid-column: span 1; }
+    }
+  </style>
+  <script type="module" crossorigin src="./assets/index-D4T3L9Sr.js"></script>
+</head>
+<body>
+  <div id="start-screen">
+    <div class="card">
+      <h1>MOONK 2.0</h1>
+      <div class="sub">Sandbox Prototype</div>
+      <div class="row">
+        <button id="btn-play" class="btn">Play</button>
+        <button id="btn-vr" class="btn">Enter VR</button>
+      </div>
+      <div class="hint">
+        <b>Lobby:</b> Tap or walk into the <b>RED</b> button to enter Sandbox, or the <b>BLUE</b> button to leave.<br/>
+        <b>Touch:</b> Left stick to move &middot; Drag screen to look &middot; Use <b>GRAB</b>, <b>RIP ARM</b>, <b>RIP HEAD</b> (or tap a monkey's arm/head as Ripper).
+      </div>
+    </div>
+  </div>
+
+  <div id="hud"></div>
+  <div id="top-bar">
+    <button class="top-btn spawn" id="btn-spawn">+ Monkey</button>
+    <button class="top-btn" id="btn-role">Become Ripper</button>
+    <button class="top-btn lobby" id="btn-lobby">Lobby</button>
+  </div>
+  <div id="crosshair"></div>
+  <div id="banner"></div>
+  <div id="desktop-hint">WASD move &middot; Space jump &middot; Click look &middot; E grab &middot; F rip arm &middot; R rip head &middot; 1/2 Monkey/Ripper &middot; G spawn monkey</div>
+
+  <div id="touch-ui">
+    <div id="look-zone"></div>
+    <div id="joy-zone"><div id="joy-knob"></div></div>
+    <div id="touch-btns">
+      <div class="tbtn grab" data-act="grab">GRAB</div>
+      <div class="tbtn rip" data-act="ripArm">RIP ARM</div>
+      <div class="tbtn rip" data-act="ripHead">RIP HEAD</div>
+      <div class="tbtn" data-act="spawn">+ MONKEY</div>
+      <div class="tbtn jump" data-act="jump">JUMP</div>
+    </div>
+  </div>
+
+</body>
+</html>
