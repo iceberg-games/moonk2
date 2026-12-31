@@ -104,6 +104,15 @@
     .tbtn.rip { background: rgba(185, 34, 34, 0.88); border-color: #ff9c94; }
     .tbtn.grab { background: rgba(212, 122, 26, 0.88); border-color: #ffd08a; }
     .tbtn.jump { background: rgba(47, 125, 225, 0.85); border-color: #96c4ff; grid-column: span 2; }
+    .tbtn.weapon { background: rgba(46, 110, 70, 0.86); border-color: #8fe0a8; }
+    .tbtn.use { background: rgba(206, 132, 32, 0.9); border-color: #ffd08a; }
+    #weapon-btns {
+      position: absolute; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 176px);
+      right: max(14px, env(safe-area-inset-right));
+      display: flex; gap: 8px; pointer-events: auto; touch-action: none;
+    }
+    #weapon-btns .tbtn { width: 78px; height: 44px; }
+    #role-row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
     .tbtn.held { transform: scale(0.94); filter: brightness(1.25); border-color: #ffdd66; }
 
     @media (orientation: landscape) and (max-height: 500px) {
@@ -112,9 +121,11 @@
       #touch-btns { grid-template-columns: repeat(3, 72px); gap: 6px; bottom: 10px; right: 12px; }
       .tbtn { height: 44px; font-size: 11px; }
       .tbtn.jump { grid-column: span 1; }
+      #weapon-btns { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 106px); right: 12px; }
+      #weapon-btns .tbtn { width: 72px; height: 38px; }
     }
   </style>
-  <script type="module" crossorigin src="./assets/index-D4T3L9Sr.js"></script>
+  <script type="module" crossorigin src="./assets/index-CD4f3v3p.js"></script>
 </head>
 <body>
   <div id="start-screen">
@@ -127,7 +138,10 @@
       </div>
       <div class="hint">
         <b>Lobby:</b> Tap or walk into the <b>RED</b> button to enter Sandbox, or the <b>BLUE</b> button to leave.<br/>
-        <b>Touch:</b> Left stick to move &middot; Drag screen to look &middot; Use <b>GRAB</b>, <b>RIP ARM</b>, <b>RIP HEAD</b> (or tap a monkey's arm/head as Ripper).
+        <b>Touch:</b> Left stick to move &middot; Drag screen to look &middot; Use <b>GRAB</b>, <b>RIP ARM</b>, <b>RIP HEAD</b> (or tap a monkey's arm/head as Ripper).<br/>
+        <b>Weapons:</b> walk over a weapon or tap <b>PICK UP</b>. <b>USE</b> fires the bazooka or throws a box/knife. <b>THROW</b> tosses the held weapon.<br/>
+        <b>Laser:</b> USE fires eye beams (10 s cooldown). GRAB a monkey to squeeze until its head pops.<br/>
+        <b>Slicer:</b> SLICE cuts off an arm, then the other arm, then the head.
       </div>
     </div>
   </div>
@@ -135,20 +149,28 @@
   <div id="hud"></div>
   <div id="top-bar">
     <button class="top-btn spawn" id="btn-spawn">+ Monkey</button>
-    <button class="top-btn" id="btn-role">Become Ripper</button>
+    <button class="top-btn role" data-role="monkey">Monkey</button>
+    <button class="top-btn role" data-role="ripper">Ripper</button>
+    <button class="top-btn role" data-role="laser">Laser</button>
+    <button class="top-btn role" data-role="slicer">Slicer</button>
     <button class="top-btn lobby" id="btn-lobby">Lobby</button>
   </div>
   <div id="crosshair"></div>
   <div id="banner"></div>
-  <div id="desktop-hint">WASD move &middot; Space jump &middot; Click look &middot; E grab &middot; F rip arm &middot; R rip head &middot; 1/2 Monkey/Ripper &middot; G spawn monkey</div>
+  <div id="desktop-hint">WASD move &middot; Space jump &middot; Click look &middot; E grab &middot; F rip arm &middot; R rip head &middot; Q pickup &middot; F use/fire &middot; T throw &middot; 1-4 Monkey/Ripper/Laser/Slicer &middot; G spawn monkey</div>
 
   <div id="touch-ui">
     <div id="look-zone"></div>
     <div id="joy-zone"><div id="joy-knob"></div></div>
+    <div id="weapon-btns">
+      <div class="tbtn weapon" data-act="pickup">PICK UP</div>
+      <div class="tbtn use" data-act="use">USE</div>
+      <div class="tbtn weapon" data-act="throw">THROW</div>
+    </div>
     <div id="touch-btns">
       <div class="tbtn grab" data-act="grab">GRAB</div>
-      <div class="tbtn rip" data-act="ripArm">RIP ARM</div>
-      <div class="tbtn rip" data-act="ripHead">RIP HEAD</div>
+      <div class="tbtn rip" data-act="ripArm" id="btn-act-a">RIP ARM</div>
+      <div class="tbtn rip" data-act="ripHead" id="btn-act-b">RIP HEAD</div>
       <div class="tbtn" data-act="spawn">+ MONKEY</div>
       <div class="tbtn jump" data-act="jump">JUMP</div>
     </div>
